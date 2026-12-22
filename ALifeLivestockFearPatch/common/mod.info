@@ -1,0 +1,11 @@
+name=A-Life Livestock Fear Patch
+id=ALifeLivestockFearPatch
+description=ZombieBuddy patch that makes a non-wild animal ignore any IsoZombie tagged with ProjectALifeUID when it is spotted, so livestock no longer fear A-Life NPCs. Wild animals still flee them, real zombies are still feared, and animals that are actually attacked still react.
+author=SP4RTAN
+poster=poster.png
+modversion=1.0.0
+versionMin=42.21
+require=\ZombieBuddy,\ProjectALifeNPCs
+javaJarFile=media/java/ALifeLivestockFearPatch.jar
+javaPkgName=pzmod.alifelivestockfearpatch
+ZBVersionMin=2.3.4

@@ -1,0 +1,117 @@
+plugins {
+    id 'java'
+}
+
+group = 'pzmod.alifelivestockfearpatch'
+version = '1.0.0'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir 'src'
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+// ============================================================================
+// CONFIGURATION - Update these paths to match your system!
+// ============================================================================
+//
+// PZ_HOME:  Your Project Zomboid installation directory.
+//           Set the PZ_HOME environment variable, or hard-code the path below.
+//
+// ZB_JAR:   Path to ZombieBuddy.jar (2.3.4 -- this mod uses the
+//           me.zed_0xff.zombie_buddy.Patch API from the 2.x line, same as
+//           PZ-ZBLuaReflection).
+//           OPTION A (recommended while developing): point to the JAR you
+//             built from source:
+//               ../ZombieBuddy-master/java/build/libs/ZombieBuddy.jar
+//           OPTION B: point to the installed copy in your PZ directory:
+//               ${PZ_HOME}/ZombieBuddy.jar
+//
+// ============================================================================
+
+def PZ_HOME = System.getenv('PZ_HOME') ?: 'E:/SteamLibrary/steamapps/common/ProjectZomboid'
+
+// --- Choose ONE of these two options and comment out the other ---
+
+// OPTION A: built from source (use this while developing before installing ZombieBuddy)
+// def ZB_JAR = "${projectDir}/../ZombieBuddy-master/java/build/libs/ZombieBuddy.jar"
+
+// OPTION B: installed into PZ directory
+def ZB_JAR = "${PZ_HOME}/ZombieBuddy.jar"
+
+// ============================================================================
+
+// Fail early with a clear message if the JARs can't be found
+def zbJarFile = file(ZB_JAR)
+def pzJarFiles = fileTree(dir: PZ_HOME, includes: ['*.jar'])
+
+gradle.projectsEvaluated {
+    def missing = []
+
+    if (!zbJarFile.exists()) {
+        missing << """
+  ZombieBuddy.jar not found at: ${zbJarFile.absolutePath}
+
+  Fix:
+    OPTION A (build from source):
+      cd ZombieBuddy-master/java
+      gradle jar
+      Then make sure ZB_JAR in build.gradle points to:
+        ../ZombieBuddy-master/java/build/libs/ZombieBuddy.jar
+
+    OPTION B (use installed copy):
+      Install ZombieBuddy into Project Zomboid first, then set ZB_JAR to:
+        \${PZ_HOME}/ZombieBuddy.jar"""
+    }
+
+    if (pzJarFiles.isEmpty()) {
+        missing << """
+  No Project Zomboid JARs found in: ${PZ_HOME}
+
+  Fix:
+    Set the PZ_HOME environment variable to your PZ installation directory.
+    Expected to find e.g. projectzomboid.jar in that directory.
+    On Windows:  C:/Program Files (x86)/Steam/steamapps/common/ProjectZomboid
+    On Linux:    ~/.steam/steam/steamapps/common/ProjectZomboid
+    On macOS:    ~/Library/Application Support/Steam/steamapps/common/ProjectZomboid
+                 (game JARs are inside ProjectZomboid.app/Contents/Java/)"""
+    }
+
+    if (!missing.isEmpty()) {
+        throw new GradleException(
+            "\n\n[ALifeLivestockFearPatch] Missing required JARs:\n" +
+            missing.join("\n") +
+            "\n"
+        )
+    }
+}
+
+dependencies {
+    // ZombieBuddy API (compile-only, provided at runtime by the framework)
+    compileOnly files(ZB_JAR)
+
+    // Project Zomboid game classes (compile-only). Needed here because this patch
+    // references zombie.* types (IsoAnimal, IsoZombie, IsoMovingObject) and
+    // se.krka.kahlua.vm.KahluaTable, all of which live in the PZ jars.
+    compileOnly fileTree(dir: PZ_HOME, includes: ['*.jar'])
+
+    // If your PZ installation has classes in subdirectories, uncomment and adjust:
+    // compileOnly fileTree(dir: "${PZ_HOME}/jre64/lib", includes: ['*.jar'])
+}
+
+jar {
+    archiveBaseName.set('ALifeLivestockFearPatch')
+    archiveVersion.set('')
+    destinationDirectory.set(file("ALifeLivestockFearPatch/common/media/java"))
+}
